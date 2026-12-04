@@ -14,6 +14,7 @@ html,body{margin:0}
 body{background:var(--floor);color:var(--ink);font:15px/1.45 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif}
 .banner{position:relative;width:100%;aspect-ratio:16/9;min-height:440px;overflow:hidden;background:radial-gradient(120% 95% at 50% 40%,var(--bg) 40%,var(--floor));isolation:isolate}
 html.embed .banner{aspect-ratio:var(--ar,16/9);height:auto;min-height:0;max-height:none}
+html.embed.fixed-h .banner{aspect-ratio:auto;height:var(--bh)}
 @media (max-width:1024px){html.embed .banner{aspect-ratio:var(--ar,16/10)}}
 @media (max-width:640px){html.embed .banner{aspect-ratio:var(--ar,4/5)}}
 @media (max-width:1024px){.banner{aspect-ratio:16/10}}
@@ -83,7 +84,36 @@ canvas{display:block}
  <button class="sw ic" id="theme" aria-label="Switch color theme"><svg viewBox="0 0 24 24"></svg><span class="tip">Dark mode</span></button>
 </aside>
 </section>
-<script>if(window.self!==window.top)document.documentElement.classList.add("embed");(function(){var R=document.documentElement,fixed=null;try{var q=new URLSearchParams(location.search.slice(1)+"&"+((document.baseURI.split("?")[1]||"").split("#")[0])),r=q.get("ratio");if(r&&/^\d+(\.\d+)?([\/:x]\d+(\.\d+)?)?$/.test(r))fixed=r.replace(/[:x]/,"/")}catch(e){}function hostW(){try{return window.top.innerWidth||innerWidth}catch(e){return innerWidth}}function ar(){if(fixed)return fixed;var hw=hostW(),w=innerWidth;if(hw<=640)return"4/5";if(w>640&&w<=1024)return"16/10";return"16/9"}function set(){R.style.setProperty("--ar",ar())}set();addEventListener("resize",set);try{window.top.addEventListener("resize",set)}catch(e){}})();(function(){var b=document.querySelector(".banner");if(!b)return;function fit(){var h=b.clientHeight,top=matchMedia("(max-width:640px)").matches?20:24;document.querySelectorAll(".panel").forEach(function(p){var ph=p.offsetHeight;p.style.setProperty("--ps",ph?Math.max(.5,Math.min(1,(h-top)/ph)).toFixed(3):1)})}fit();addEventListener("resize",fit);if(window.ResizeObserver){var ro=new ResizeObserver(fit);ro.observe(b);document.querySelectorAll(".panel").forEach(function(p){ro.observe(p)})}})();document.documentElement.dataset.theme="light"</script>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embed");
+/* Embed sizing. Order: ?height in the URL > fixed or fill height on the Framer layer > ?ratio in the URL >
+   MediaField "Iframe height" > width-based ratio. Works when Framer injects the HTML (same-origin srcdoc);
+   in a plain cross-origin iframe only the URL options and the ratio apply. */
+(function(){var R=document.documentElement;if(!R.classList.contains("embed"))return;
+var urlAR=null,urlH=0;try{var q=new URLSearchParams(location.search.slice(1)+"&"+((document.baseURI.split("?")[1]||"").split("#")[0])),r=q.get("ratio"),h=parseFloat(q.get("height"));
+if(r&&/^\d+(\.\d+)?([\/:x]\d+(\.\d+)?)?$/.test(r))urlAR=r.replace(/[:x]/,"/");if(h>0)urlH=h}catch(e){}
+var P=null,fe=null;try{fe=window.frameElement;P=fe&&window.parent;P&&P.document}catch(e){fe=null;P=null}
+var wrap=fe&&fe.parentElement,slot=wrap&&wrap.parentElement;
+var guess=wrap?parseFloat(wrap.style.height)||0:0,framerH=(guess&&guess!==480&&guess!==1400)?guess:0;
+var box=null,rules=null;
+function findBox(){var el=wrap;while(el&&el!==P.document.body){for(var k=0;k<el.classList.length;k++)if(/^framer-.+-container$/.test(el.classList[k]))return el;el=el.parentElement}return null}
+function collect(cls){var out=[];function walk(list,media){for(var k=0;k<list.length;k++){var x=list[k];if(x.cssRules&&x.media)walk(x.cssRules,x.media.mediaText);else if(x.selectorText&&x.style&&x.style.height&&x.selectorText.split(",").some(function(t){return t.trim().slice(-cls.length-1)==="."+cls}))out.push({m:media,h:x.style.height})}}
+for(var k=0;k<P.document.styleSheets.length;k++){try{walk(P.document.styleSheets[k].cssRules,"")}catch(e){}}return out}
+function boxFixed(){if(!P||!slot)return false;if(!box){box=findBox();if(!box)return false;var c=[].filter.call(box.classList,function(c){return /^framer-.+-container$/.test(c)})[0];rules=collect(c)}
+var h="";rules.forEach(function(x){if(!x.m||P.matchMedia(x.m).matches)h=x.h});return !!h&&!/^(auto|min-content|max-content|fit-content)$/.test(h)}
+function hostW(){try{return P?P.innerWidth:innerWidth}catch(e){return innerWidth}}
+var last="";function apply(){var h=0,ar=null,mode;
+if(urlH){h=urlH;mode="url height"}else if(boxFixed()&&slot.clientHeight>0){h=slot.clientHeight;mode="framer layer height"}
+else if(urlAR){ar=urlAR;mode="url ratio"}
+else if(framerH){h=framerH;mode="framer iframe height"}
+else{ar=hostW()<=640?"4/5":(innerWidth>640&&innerWidth<=1024?"16/10":"16/9");mode="ratio by width"}
+if(h){R.style.setProperty("--bh",h+"px");R.classList.add("fixed-h")}else{R.classList.remove("fixed-h");R.style.setProperty("--ar",ar)}
+var tag=mode+" "+(h?h+"px":ar);if(tag!==last){last=tag;console.info("[mashgin-banner] sizing:",tag)}fit()}
+var b=document.querySelector(".banner");
+function fit(){if(!b)return;var h=b.clientHeight,top=matchMedia("(max-width:640px)").matches?20:24;document.querySelectorAll(".panel").forEach(function(p){var ph=p.offsetHeight;p.style.setProperty("--ps",ph?Math.max(.5,Math.min(1,(h-top)/ph)).toFixed(3):1)})}
+apply();addEventListener("resize",apply);try{P&&P.addEventListener("resize",apply)}catch(e){}
+if(window.ResizeObserver){var ro=new ResizeObserver(fit);b&&ro.observe(b);document.querySelectorAll(".panel").forEach(function(p){ro.observe(p)});
+if(slot){new ResizeObserver(function(){if(R.classList.contains("fixed-h")||boxFixed())apply()}).observe(slot)}}})();
+document.documentElement.dataset.theme="light"</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js"></script>
