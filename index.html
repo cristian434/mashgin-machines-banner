@@ -13,7 +13,9 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 html,body{margin:0}
 body{background:var(--floor);color:var(--ink);font:15px/1.45 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif}
 .banner{position:relative;width:100%;aspect-ratio:16/9;min-height:440px;overflow:hidden;background:radial-gradient(120% 95% at 50% 40%,var(--bg) 40%,var(--floor));isolation:isolate}
-html.embed .banner{aspect-ratio:auto;height:100vh;min-height:0;max-height:none}
+html.embed .banner{aspect-ratio:var(--ar,16/9);height:auto;min-height:0;max-height:none}
+@media (max-width:1024px){html.embed .banner{aspect-ratio:var(--ar,16/10)}}
+@media (max-width:640px){html.embed .banner{aspect-ratio:var(--ar,4/5)}}
 @media (max-width:1024px){.banner{aspect-ratio:16/10}}
 @media (max-width:640px){.banner{aspect-ratio:4/5;min-height:480px}}
 #stage{position:absolute;inset:0;touch-action:pan-y}
@@ -48,6 +50,8 @@ canvas{display:block}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none}
 @media (max-width:640px){.panel{top:10px;transform:none;width:52px;padding:8px 4px;gap:4px;border-radius:16px}.panel.left{left:8px}.panel.right{right:8px}#explode{height:64px}.panel hr{margin:1px 0}.tip{font-size:11px}.panel{width:40px}.sw{width:24px;height:24px}.sw::before{width:12px;height:12px}.sw svg{width:16px;height:16px}.grp{display:none}}
 @media (max-height:520px) and (min-width:641px){.panel{gap:4px;padding:8px 6px}#explode{height:70px}.panel hr{margin:1px 0}}
+.panel{transform:translateY(-50%) scale(var(--ps,1))}.panel.left{transform-origin:left center}.panel.right{transform-origin:right center}
+@media (max-width:640px){.panel{transform:scale(var(--ps,1))}.panel.left{transform-origin:top left}.panel.right{transform-origin:top right}}
 </style></head><body>
 <section class="banner" aria-label="Mashgin machines in 3D">
 <div id="stage"></div>
@@ -79,7 +83,7 @@ canvas{display:block}
  <button class="sw ic" id="theme" aria-label="Switch color theme"><svg viewBox="0 0 24 24"></svg><span class="tip">Dark mode</span></button>
 </aside>
 </section>
-<script>if(window.self!==window.top)document.documentElement.classList.add("embed");document.documentElement.dataset.theme="light"</script>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embed");(function(){try{var q=new URLSearchParams(location.search.slice(1)+"&"+((document.baseURI.split("?")[1]||"").split("#")[0])),r=q.get("ratio");if(r&&/^\d+(\.\d+)?([\/:x]\d+(\.\d+)?)?$/.test(r))document.documentElement.style.setProperty("--ar",r.replace(/[:x]/,"/"))}catch(e){}})();(function(){var b=document.querySelector(".banner");if(!b)return;function fit(){var h=b.clientHeight,top=matchMedia("(max-width:640px)").matches?20:24;document.querySelectorAll(".panel").forEach(function(p){var ph=p.offsetHeight;p.style.setProperty("--ps",ph?Math.max(.5,Math.min(1,(h-top)/ph)).toFixed(3):1)})}fit();addEventListener("resize",fit);if(window.ResizeObserver){var ro=new ResizeObserver(fit);ro.observe(b);document.querySelectorAll(".panel").forEach(function(p){ro.observe(p)})}})();document.documentElement.dataset.theme="light"</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js"></script>
