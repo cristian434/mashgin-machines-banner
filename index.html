@@ -13,7 +13,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 html,body{margin:0}
 body{background:var(--floor);color:var(--ink);font:15px/1.45 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif}
 .banner{position:relative;width:100%;aspect-ratio:16/9;min-height:440px;overflow:hidden;background:radial-gradient(120% 95% at 50% 40%,var(--bg) 40%,var(--floor));isolation:isolate}
-html.embed .banner{aspect-ratio:16/9;height:auto;min-height:0}
+html.embed .banner{aspect-ratio:auto;height:100vh;min-height:0;max-height:none}
 @media (max-width:1024px){.banner{aspect-ratio:16/10}}
 @media (max-width:640px){.banner{aspect-ratio:4/5;min-height:480px}}
 #stage{position:absolute;inset:0;touch-action:pan-y}
