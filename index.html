@@ -94,12 +94,8 @@ if(r&&/^\d+(\.\d+)?([\/:x]\d+(\.\d+)?)?$/.test(r))urlAR=r.replace(/[:x]/,"/");if
 var P=null,fe=null;try{fe=window.frameElement;P=fe&&window.parent;P&&P.document}catch(e){fe=null;P=null}
 var wrap=fe&&fe.parentElement,slot=wrap&&wrap.parentElement;
 var guess=wrap?parseFloat(wrap.style.height)||0:0,framerH=(guess&&guess!==480&&guess!==1400)?guess:0;
-var box=null,rules=null;
-function findBox(){var el=wrap;while(el&&el!==P.document.body){for(var k=0;k<el.classList.length;k++)if(/^framer-.+-container$/.test(el.classList[k]))return el;el=el.parentElement}return null}
-function collect(cls){var out=[];function walk(list,media){for(var k=0;k<list.length;k++){var x=list[k];if(x.cssRules&&x.media)walk(x.cssRules,x.media.mediaText);else if(x.selectorText&&x.style&&x.style.height&&x.selectorText.split(",").some(function(t){return t.trim().slice(-cls.length-1)==="."+cls}))out.push({m:media,h:x.style.height})}}
-for(var k=0;k<P.document.styleSheets.length;k++){try{walk(P.document.styleSheets[k].cssRules,"")}catch(e){}}return out}
-function boxFixed(){if(!P||!slot)return false;if(!box){box=findBox();if(!box)return false;var c=[].filter.call(box.classList,function(c){return /^framer-.+-container$/.test(c)})[0];rules=collect(c)}
-var h="";rules.forEach(function(x){if(!x.m||P.matchMedia(x.m).matches)h=x.h});return !!h&&!/^(auto|min-content|max-content|fit-content)$/.test(h)}
+/* fixed layer test: grow the content 120px for one synchronous layout; a layer with its own height does not grow */
+function boxFixed(){if(!slot||!wrap)return false;var before=slot.getBoundingClientRect().height,old=wrap.style.height,oh=wrap.getBoundingClientRect().height;wrap.style.height=(oh+120)+"px";var after=slot.getBoundingClientRect().height;wrap.style.height=old;return before>0&&Math.abs(after-before)<1}
 function hostW(){try{return P?P.innerWidth:innerWidth}catch(e){return innerWidth}}
 var last="";function apply(){var h=0,ar=null,mode;
 if(urlH){h=urlH;mode="url height"}else if(boxFixed()&&slot.clientHeight>0){h=slot.clientHeight;mode="framer layer height"}
